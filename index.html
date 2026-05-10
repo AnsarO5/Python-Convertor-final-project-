@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Unit Converter — Final Project</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:        #080b10;
+  --panel:     #0f1318;
+  --card:      #141920;
+  --card2:     #1a2030;
+  --border:    #1f2838;
+  --border2:   #2a3550;
+  --text:      #dde3f0;
+  --muted:     #556080;
+  --subtle:    #2a3550;
+
+  --dist:  #3b9eff;
+  --wt:    #a78bfa;
+  --temp:  #fb923c;
+  --spd:   #34d399;
+  --liq:   #22d3ee;
+  --cur:   #fbbf24;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Outfit',sans-serif;
+  min-height:100vh;
+  padding:0;
+  overflow-x:hidden;
+}
+
+/* ── Background ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 70% 45% at 20% 10%, rgba(59,158,255,.07) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 40% at 85% 90%, rgba(167,139,250,.06) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 35% at 60% 50%, rgba(34,211,238,.04) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+.wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:48px 24px 80px}
+
+/* ── Header ── */
+header{text-align:center;margin-bottom:52px;animation:fadeDown .7s ease both}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:14px;display:block;
+}
+h1{
+  font-size:clamp(2.4rem,5.5vw,4rem);font-weight:800;letter-spacing:-.03em;line-height:1;
+  background:linear-gradient(135deg,#dde3f0 0%,#3b9eff 45%,#a78bfa 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:16px;
+}
+header p{color:var(--muted);font-size:16px;font-weight:400;max-width:440px;margin:0 auto}
+
+/* ── Category tabs ── */
+.tabs{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  margin-bottom:36px;animation:fadeUp .6s .1s ease both;opacity:0;animation-fill-mode:both;
+}
+.tab{
+  padding:9px 18px;border-radius:100px;
+  border:1px solid var(--border2);background:var(--card);
+  font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;
+  color:var(--muted);cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+  display:flex;align-items:center;gap:7px;
+}
+.tab .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5;transition:opacity .2s}
+.tab:hover{border-color:var(--border2);color:var(--text);transform:translateY(-1px)}
+.tab.active{color:#fff;border-color:transparent;transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.tab.active .dot{opacity:1}
+
+.tab[data-cat="Distance"]    {--c:var(--dist)}
+.tab[data-cat="Weight"]      {--c:var(--wt)}
+.tab[data-cat="Temperature"] {--c:var(--temp)}
+.tab[data-cat="Speed"]       {--c:var(--spd)}
+.tab[data-cat="Liquid"]      {--c:var(--liq)}
+.tab[data-cat="Currency"]    {--c:var(--cur)}
+.tab.active{background:color-mix(in srgb,var(--c) 15%,var(--card2));border-color:color-mix(in srgb,var(--c) 40%,transparent);color:var(--c)}
+
+/* ── Main converter card ── */
+.converter{
+  background:var(--card);border:1px solid var(--border);border-radius:24px;
+  padding:40px;box-shadow:0 32px 80px rgba(0,0,0,.55);
+  animation:fadeUp .6s .18s ease both;opacity:0;animation-fill-mode:both;
+}
+
+.conv-grid{display:grid;grid-template-columns:1fr 52px 1fr;gap:12px;align-items:end;margin-bottom:24px}
+
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--muted);
+}
+.field input, .field select{
+  background:var(--card2);border:1px solid var(--border2);border-radius:12px;
+  color:var(--text);font-family:'Outfit',sans-serif;font-size:16px;font-weight:500;
+  padding:14px 16px;width:100%;outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.field input:focus,.field select:focus{
+  border-color:var(--active-accent,var(--dist));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--active-accent,var(--dist)) 18%,transparent);
+}
+.field select{
+  appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23556080' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;
+}
+.field input::-webkit-inner-spin-button{-webkit-appearance:none}
+
+/* swap btn */
+.swap-col{display:flex;justify-content:center;padding-bottom:2px}
+.swap-btn{
+  width:44px;height:44px;border-radius:12px;
+  background:var(--card2);border:1px solid var(--border2);
+  color:var(--muted);cursor:pointer;font-size:18px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;flex-shrink:0;
+}
+.swap-btn:hover{border-color:var(--active-accent,var(--dist));color:var(--active-accent,var(--dist));transform:rotate(180deg)}
+
+/* convert btn */
+.convert-btn{
+  width:100%;padding:17px;border:none;border-radius:13px;
+  font-family:'Outfit',sans-serif;font-size:16px;font-weight:700;letter-spacing:.02em;
+  color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--active-accent,var(--dist)),color-mix(in srgb,var(--active-accent,var(--dist)) 60%,#0a1020));
+  box-shadow:0 4px 24px color-mix(in srgb,var(--active-accent,var(--dist)) 30%,transparent);
+  transition:transform .15s,box-shadow .2s,filter .15s;
+  margin-top:4px;
+}
+.convert-btn:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 8px 36px color-mix(in srgb,var(--active-accent,var(--dist)) 45%,transparent)}
+.convert-btn:active{transform:translateY(0)}
+
+/* ── Result ── */
+.result{
+  margin-top:28px;border-radius:16px;padding:28px 24px;text-align:center;
+  background:color-mix(in srgb,var(--active-accent,var(--dist)) 6%,var(--panel));
+  border:1px solid color-mix(in srgb,var(--active-accent,var(--dist)) 22%,transparent);
+  display:none;
+}
+.result.show{display:block;animation:popIn .35s cubic-bezier(.34,1.56,.64,1) both}
+.result-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--active-accent,var(--dist));margin-bottom:10px}
+.result-num{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;letter-spacing:-.03em;line-height:1;color:#fff}
+.result-unit{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted);margin-top:8px}
+.result-eq{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.result-eq strong{color:var(--active-accent,var(--dist));font-family:'JetBrains Mono',monospace}
+
+.error{color:#f87171;font-family:'JetBrains Mono',monospace;font-size:12px;text-align:center;min-height:18px;margin-top:10px}
+
+/* ── Currency note ── */
+.currency-note{
+  display:none;margin-top:20px;padding:12px 16px;
+  background:color-mix(in srgb,var(--cur) 8%,var(--card2));
+  border:1px solid color-mix(in srgb,var(--cur) 25%,transparent);
+  border-radius:10px;
+  font-size:13px;color:color-mix(in srgb,var(--cur) 80%,var(--text));
+  font-family:'JetBrains Mono',monospace;
+}
+.currency-note.show{display:block}
+
+/* ── History ── */
+.history-section{margin-top:36px;animation:fadeUp .6s .25s ease both;opacity:0;animation-fill-mode:both}
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.history-header h2{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.clear-btn{font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--muted);background:none;border:none;cursor:pointer;transition:color .2s;padding:4px 8px;border-radius:6px}
+.clear-btn:hover{color:#f87171}
+.history-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto}
+.history-list::-webkit-scrollbar{width:4px}
+.history-list::-webkit-scrollbar-track{background:transparent}
+.history-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.history-item{
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;display:flex;justify-content:space-between;align-items:center;
+  font-size:14px;gap:12px;
+  animation:slideIn .25s ease both;
+}
+.history-item .hi-label{color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item .hi-val{font-weight:600;color:var(--text);white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:13px}
+.history-empty{color:var(--muted);font-size:13px;font-family:'JetBrains Mono',monospace;text-align:center;padding:24px}
+
+/* ── Footer ── */
+footer{text-align:center;margin-top:60px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--subtle);letter-spacing:.1em}
+
+/* ── Animations ── */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+
+@media(max-width:560px){
+  .conv-grid{grid-template-columns:1fr;gap:12px}
+  .swap-col{transform:rotate(90deg)}
+  .converter{padding:24px 20px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow">Python Final Project</span>
+    <h1>Unit Converter</h1>
+    <p>Instant conversions across six categories — all bidirectional.</p>
+  </header>
+
+  <!-- Category Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-cat="Distance">
+      <span class="dot"></span>Distance
+    </button>
+    <button class="tab" data-cat="Weight">
+      <span class="dot"></span>Weight
+    </button>
+    <button class="tab" data-cat="Temperature">
+      <span class="dot"></span>Temperature
+    </button>
+    <button class="tab" data-cat="Speed">
+      <span class="dot"></span>Speed
+    </button>
+    <button class="tab" data-cat="Liquid">
+      <span class="dot"></span>Liquid / Volume
+    </button>
+    <button class="tab" data-cat="Currency">
+      <span class="dot"></span>Currency
+    </button>
+  </div>
+
+  <!-- Converter Card -->
+  <div class="converter">
+    <div class="conv-grid">
+      <div class="field">
+        <label for="fromVal">Value</label>
+        <input type="number" id="fromVal" placeholder="Enter value…" step="any" autocomplete="off"/>
+      </div>
+      <div class="swap-col">
+        <button class="swap-btn" id="swapBtn" title="Swap conversion">⇄</button>
+      </div>
+      <div class="field">
+        <label for="convSelect">Conversion</label>
+        <select id="convSelect"></select>
+      </div>
+    </div>
+
+    <div class="error" id="errorMsg"></div>
+    <button class="convert-btn" id="convertBtn">Convert</button>
+
+    <div class="result" id="resultBox">
+      <div class="result-label">Result</div>
+      <div class="result-num" id="resultNum"></div>
+      <div class="result-unit" id="resultUnit"></div>
+      <div class="result-eq" id="resultEq"></div>
+    </div>
+
+    <div class="currency-note" id="currNote">
+      ⚠ Currency rates are approximate. Not live data.
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-section">
+    <div class="history-header">
+      <h2>History</h2>
+      <button class="clear-btn" id="clearBtn">Clear all</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">No conversions yet.</div>
+    </div>
+  </div>
+
+  <footer>converter.py &nbsp;·&nbsp; final project &nbsp;·&nbsp; all units bidirectional</footer>
+
+</div>
+
+<script>
+const ACCENT = {
+  Distance:    getComputedStyle(document.documentElement).getPropertyValue('--dist').trim(),
+  Weight:      getComputedStyle(document.documentElement).getPropertyValue('--wt').trim(),
+  Temperature: getComputedStyle(document.documentElement).getPropertyValue('--temp').trim(),
+  Speed:       getComputedStyle(document.documentElement).getPropertyValue('--spd').trim(),
+  Liquid:      getComputedStyle(document.documentElement).getPropertyValue('--liq').trim(),
+  Currency:    getComputedStyle(document.documentElement).getPropertyValue('--cur').trim(),
+};
+
+const DATA = {
+  Distance: [
+    { label:"Miles → Kilometers",    fn: v => v * 1.60934,    fromU:"mi",  toU:"km"  },
+    { label:"Kilometers → Miles",    fn: v => v / 1.60934,    fromU:"km",  toU:"mi"  },
+    { label:"Meters → Feet",         fn: v => v * 3.28084,    fromU:"m",   toU:"ft"  },
+    { label:"Feet → Meters",         fn: v => v / 3.28084,    fromU:"ft",  toU:"m"   },
+    { label:"Inches → Centimeters",  fn: v => v * 2.54,       fromU:"in",  toU:"cm"  },
+    { label:"Centimeters → Inches",  fn: v => v / 2.54,       fromU:"cm",  toU:"in"  },
+    { label:"Yards → Meters",        fn: v => v * 0.9144,     fromU:"yd",  toU:"m"   },
+    { label:"Meters → Yards",        fn: v => v / 0.9144,     fromU:"m",   toU:"yd"  },
+  ],
+  Weight: [
+    { label:"Pounds → Kilograms",    fn: v => v * 0.453592,   fromU:"lbs", toU:"kg"  },
+    { label:"Kilograms → Pounds",    fn: v => v / 0.453592,   fromU:"kg",  toU:"lbs" },
+    { label:"Ounces → Grams",        fn: v => v * 28.3495,    fromU:"oz",  toU:"g"   },
+    { label:"Grams → Ounces",        fn: v => v / 28.3495,    fromU:"g",   toU:"oz"  },
+    { label:"Tons → Kilograms",      fn: v => v * 907.185,    fromU:"ton", toU:"kg"  },
+    { label:"Kilograms → Tons",      fn: v => v / 907.185,    fromU:"kg",  toU:"ton" },
+    { label:"Stone → Pounds",        fn: v => v * 14,         fromU:"st",  toU:"lbs" },
+    { label:"Pounds → Stone",        fn: v => v / 14,         fromU:"lbs", toU:"st"  },
+  ],
+  Temperature: [
+    { label:"Celsius → Fahrenheit",  fn: v => (v*9/5)+32,             fromU:"°C",  toU:"°F"  },
+    { label:"Fahrenheit → Celsius",  fn: v => (v-32)*5/9,             fromU:"°F",  toU:"°C"  },
+    { label:"Celsius → Kelvin",      fn: v => v + 273.15,             fromU:"°C",  toU:"K"   },
+    { label:"Kelvin → Celsius",      fn: v => v - 273.15,             fromU:"K",   toU:"°C"  },
+    { label:"Fahrenheit → Kelvin",   fn: v => (v-32)*5/9 + 273.15,   fromU:"°F",  toU:"K"   },
+    { label:"Kelvin → Fahrenheit",   fn: v => (v-273.15)*9/5 + 32,   fromU:"K",   toU:"°F"  },
+  ],
+  Speed: [
+    { label:"mph → km/h",            fn: v => v * 1.60934,    fromU:"mph",   toU:"km/h" },
+    { label:"km/h → mph",            fn: v => v / 1.60934,    fromU:"km/h",  toU:"mph"  },
+    { label:"m/s → km/h",            fn: v => v * 3.6,        fromU:"m/s",   toU:"km/h" },
+    { label:"km/h → m/s",            fn: v => v / 3.6,        fromU:"km/h",  toU:"m/s"  },
+    { label:"mph → m/s",             fn: v => v * 0.44704,    fromU:"mph",   toU:"m/s"  },
+    { label:"m/s → mph",             fn: v => v / 0.44704,    fromU:"m/s",   toU:"mph"  },
+    { label:"Knots → mph",           fn: v => v * 1.15078,    fromU:"kn",    toU:"mph"  },
+    { label:"mph → Knots",           fn: v => v / 1.15078,    fromU:"mph",   toU:"kn"   },
+  ],
+  Liquid: [
+    { label:"Gallons → Liters",      fn: v => v * 3.78541,    fromU:"gal",    toU:"L"   },
+    { label:"Liters → Gallons",      fn: v => v / 3.78541,    fromU:"L",      toU:"gal" },
+    { label:"Fluid Ounces → mL",     fn: v => v * 29.5735,    fromU:"fl oz",  toU:"mL"  },
+    { label:"mL → Fluid Ounces",     fn: v => v / 29.5735,    fromU:"mL",     toU:"fl oz"},
+    { label:"Cups → mL",             fn: v => v * 236.588,    fromU:"cup",    toU:"mL"  },
+    { label:"mL → Cups",             fn: v => v / 236.588,    fromU:"mL",     toU:"cup" },
+    { label:"Pints → Liters",        fn: v => v * 0.473176,   fromU:"pt",     toU:"L"   },
+    { label:"Liters → Pints",        fn: v => v / 0.473176,   fromU:"L",      toU:"pt"  },
+  ],
+  Currency: [
+    { label:"USD → EUR",  fn: v => v * 0.92,     fromU:"USD", toU:"EUR" },
+    { label:"EUR → USD",  fn: v => v / 0.92,     fromU:"EUR", toU:"USD" },
+    { label:"USD → GBP",  fn: v => v * 0.79,     fromU:"USD", toU:"GBP" },
+    { label:"GBP → USD",  fn: v => v / 0.79,     fromU:"GBP", toU:"USD" },
+    { label:"USD → JPY",  fn: v => v * 149.50,   fromU:"USD", toU:"JPY" },
+    { label:"JPY → USD",  fn: v => v / 149.50,   fromU:"JPY", toU:"USD" },
+    { label:"USD → CAD",  fn: v => v * 1.36,     fromU:"USD", toU:"CAD" },
+    { label:"CAD → USD",  fn: v => v / 1.36,     fromU:"CAD", toU:"USD" },
+    { label:"USD → AUD",  fn: v => v * 1.53,     fromU:"USD", toU:"AUD" },
+    { label:"AUD → USD",  fn: v => v / 1.53,     fromU:"AUD", toU:"USD" },
+    { label:"EUR → GBP",  fn: v => v * 0.86,     fromU:"EUR", toU:"GBP" },
+    { label:"GBP → EUR",  fn: v => v / 0.86,     fromU:"GBP", toU:"EUR" },
+    { label:"USD → CNY",  fn: v => v * 7.24,     fromU:"USD", toU:"CNY" },
+    { label:"CNY → USD",  fn: v => v / 7.24,     fromU:"CNY", toU:"USD" },
+  ],
+};
+
+let currentCat = 'Distance';
+let history = [];
+
+const convSelect = document.getElementById('convSelect');
+const fromVal    = document.getElementById('fromVal');
+const errorMsg   = document.getElementById('errorMsg');
+const resultBox  = document.getElementById('resultBox');
+const resultNum  = document.getElementById('resultNum');
+const resultUnit = document.getElementById('resultUnit');
+const resultEq   = document.getElementById('resultEq');
+const currNote   = document.getElementById('currNote');
+const historyList= document.getElementById('historyList');
+const convertBtn = document.getElementById('convertBtn');
+const swapBtn    = document.getElementById('swapBtn');
+
+function setAccent(cat) {
+  document.documentElement.style.setProperty('--active-accent', ACCENT[cat]);
+}
+
+function populateSelect(cat) {
+  convSelect.innerHTML = '';
+  DATA[cat].forEach((item, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = item.label;
+    convSelect.appendChild(opt);
+  });
+}
+
+function clearResult() {
+  resultBox.classList.remove('show');
+  errorMsg.textContent = '';
+}
+
+function switchTab(cat) {
+  currentCat = cat;
+  setAccent(cat);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat));
+  populateSelect(cat);
+  clearResult();
+  currNote.classList.toggle('show', cat === 'Currency');
+  fromVal.value = '';
+  fromVal.focus();
+}
+
+function convert() {
+  const raw = fromVal.value.trim();
+  if (raw === '' || isNaN(raw)) {
+    errorMsg.textContent = '✗  Please enter a valid number.';
+    return;
+  }
+  errorMsg.textContent = '';
+  const value = parseFloat(raw);
+  const item = DATA[currentCat][parseInt(convSelect.value)];
+  const result = item.fn(value);
+  const rounded = parseFloat(result.toFixed(4));
+  const display = Math.abs(rounded) >= 1000
+    ? rounded.toLocaleString(undefined, {maximumFractionDigits:4})
+    : rounded.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:4});
+
+  resultNum.textContent = display;
+  resultUnit.textContent = item.toU;
+  resultEq.innerHTML = `<strong>${value.toLocaleString()} ${item.fromU}</strong> = <strong>${display} ${item.toU}</strong>`;
+
+  resultBox.classList.remove('show');
+  void resultBox.offsetWidth;
+  resultBox.classList.add('show');
+
+  // Add to history
+  const record = { label: item.label, from: `${value.toLocaleString()} ${item.fromU}`, to: `${display} ${item.toU}` };
+  history.unshift(record);
+  if (history.length > 20) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  if (!history.length) {
+    historyList.innerHTML = '<div class="history-empty">No conversions yet.</div>';
+    return;
+  }
+  historyList.innerHTML = history.map(h =>
+    `<div class="history-item">
+      <span class="hi-label">${h.label}</span>
+      <span class="hi-val">${h.from} → ${h.to}</span>
+    </div>`
+  ).join('');
+}
+
+function swapConversion() {
+  const cur = parseInt(convSelect.value);
+  const items = DATA[currentCat];
+  const curLabel = items[cur].label;
+  // Find the reverse: swap "→" sides
+  const [fromPart, toPart] = curLabel.split(' → ');
+  const reverseLabel = `${toPart} → ${fromPart}`;
+  const reverseIdx = items.findIndex(i => i.label === reverseLabel);
+  if (reverseIdx !== -1) {
+    // Also swap the input value with result if available
+    if (resultNum.textContent && resultBox.classList.contains('show')) {
+      const rawResult = resultNum.textContent.replace(/,/g, '');
+      fromVal.value = parseFloat(rawResult);
+    }
+    convSelect.value = reverseIdx;
+    clearResult();
+    if (fromVal.value) convert();
+  }
+}
+
+// Events
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => switchTab(t.dataset.cat));
+});
+convertBtn.addEventListener('click', convert);
+swapBtn.addEventListener('click', swapConversion);
+fromVal.addEventListener('keydown', e => { if (e.key === 'Enter') convert(); });
+fromVal.addEventListener('input', clearResult);
+convSelect.addEventListener('change', clearResult);
+document.getElementById('clearBtn').addEventListener('click', () => {
+  history = [];
+  renderHistory();
+});
+
+// Init
+setAccent('Distance');
+populateSelect('Distance');
+</script>
+</body>
+</html>
